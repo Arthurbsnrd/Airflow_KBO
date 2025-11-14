@@ -8,6 +8,10 @@ services:
     environment:
       - ENV=dev
 
+    volumes:
+      - ./backend/data/enterprise.csv:/app/data/enterprise.csv
+
+
   frontend:
     build: ./frontend
     ports:

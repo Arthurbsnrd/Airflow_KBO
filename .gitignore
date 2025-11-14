@@ -1,0 +1,54 @@
+# Node.js / React
+frontend/node_modules/
+frontend/build/
+frontend/.env
+frontend/.DS_Store
+
+# Python / FastAPI
+backend/__pycache__/
+backend/*.pyc
+backend/.env
+backend/.DS_Store
+
+# Global Python cache
+*.pyc
+__pycache__/
+.cache/
+*.log
+
+# Docker
+*.log
+*.pid
+*.db
+*.sqlite3
+
+# Systèmes
+.vscode/
+.DS_Store
+.idea/
+*.swp
+*.bak
+
+# Codespaces/VS
+.env
+*.code-workspace
+
+# Logs et outputs communs
+*.log
+*.tmp
+frontend/.next/
+backend/.pytest_cache/
+backend/.mypy_cache/
+
+# Tests/coverage
+coverage/
+*.coverage
+*.egg-info/
+
+# Autre
+node_modules/
+dist/
+.env.local
+.env.dev
+.env.test
+.env.production

@@ -1,44 +1,104 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from "react";
+import { BrowserRouter as Router, Routes, Route, useNavigate, useParams } from "react-router-dom";
 
-function App() {
-  const [numero, setNumero] = useState('');
-  const [result, setResult] = useState(null);
+import EntrepriseDetail from "./EntrepriseDetail";
+import AdminDashboard from "./AdminDashboard";
+import './App.css';
 
-  const searchEntreprise = async () => {
-    if (!numero) return;
-    const res = await fetch(`http://localhost:8000/entreprise/${numero}`);
-    const data = await res.json();
-    setResult(data);
+// Page Home avec recherche
+function Home() {
+  const [companyId, setCompanyId] = useState("");
+  const [error, setError] = useState(null);
+  const [status, setStatus] = useState(null);
+  const navigate = useNavigate();
+
+  const API_URL = "/entreprise/";
+
+  const handleSearch = async () => {
+    setError(null);
+    setStatus(null);
+    try {
+      const response = await fetch(`${API_URL}${companyId}`);
+      const data = await response.json();
+      if(data.status === "en_cours"){
+        setStatus("Scraping en cours...");
+        pollStatus(companyId);
+      } else {
+        // Navigue vers page détail entreprise
+        navigate(`/entreprise/${companyId}`);
+      }
+    } catch (e) {
+      setError(e.message);
+    }
   };
 
-  useEffect(() => {
-    if (result?.status === 'en_cours') {
-      // polling toutes les 5s
-      const interval = setInterval(async () => {
-        const res = await fetch(`http://localhost:8000/entreprise/${numero}/status`);
-        const status = await res.json();
-        setResult(prev => ({ ...prev, progress: status.progression }));
-        if (status.progression >= 100) clearInterval(interval);
-      }, 5000);
-      return () => clearInterval(interval);
-    }
-  }, [result, numero]);
+  const pollStatus = (numero) => {
+    const interval = setInterval(async () => {
+      const res = await fetch(`/entreprise/${numero}/status`);
+      const stat = await res.json();
+      if(stat.status === "disponible"){
+        clearInterval(interval);
+        navigate(`/entreprise/${numero}`);
+      } else if(stat.status === 'echec'){
+        clearInterval(interval);
+        setError("Le scraping a échoué");
+        setStatus(null);
+      } else {
+        setStatus(`Progression: ${stat.progress}%`);
+      }
+    }, 3000);
+  };
 
   return (
-    <div style={{ padding: 20 }}>
-      <h1>Recherche Entreprise KBO</h1>
-      <input value={numero} onChange={e => setNumero(e.target.value)} placeholder="Numéro d'entreprise" />
-      <button onClick={searchEntreprise}>Rechercher</button>
-
-      {result && (
-        <div style={{ marginTop: 20 }}>
-          <h2>Status: {result.status}</h2>
-          {result.status === 'disponible' && <pre>{JSON.stringify(result.data, null, 2)}</pre>}
-          {result.status === 'en_cours' && <p>Progression : {result.progress || 0}%</p>}
-        </div>
-      )}
+    <div className="container">
+      <h1>Rechercher une entreprise</h1>
+      <div className="search-bar">
+        <input
+          type="text"
+          value={companyId}
+          placeholder="Numéro entreprise"
+          onChange={(e) => setCompanyId(e.target.value)}
+        />
+        <button onClick={handleSearch}>Rechercher</button>
+      </div>
+      {status && <p className="status-text">{status}</p>}
+      {error && <p className="error">{error}</p>}
     </div>
   );
 }
 
-export default App;
+// Page détail entreprise par URL dynamique
+function EntrepriseDetailPage() {
+  const { numero } = useParams();
+  const [data, setData] = useState(null);
+  const [error, setError] = useState(null);
+
+  React.useEffect(() => {
+    fetch(`/entreprise/${numero}`)
+      .then(res => {
+        if(!res.ok) throw new Error("Entreprise non trouvée");
+        return res.json();
+      })
+      .then(setData)
+      .catch(setError);
+  }, [numero]);
+
+  if(error) return <p className="error">{error.message}</p>;
+  if(!data) return <p>Chargement...</p>;
+
+  return <EntrepriseDetail data={data} />;
+}
+
+
+
+export default function App() {
+  return (
+    <Router>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/entreprise/:numero" element={<EntrepriseDetailPage />} />
+        <Route path="/admin" element={<AdminDashboard />} />
+      </Routes>
+    </Router>
+  );
+}
